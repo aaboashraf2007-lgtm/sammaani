@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#000000" />
+<title>سمّعني — مساعد صوتي للأوراق والدوا</title>
+<style>
+  /* ================= الألوان والأساسيات ================= */
+  :root{
+    --bg:#000000; --card:#141414; --card2:#232323; --line:#5a5a5a;
+    --text:#ffffff; --dim:#d8d8d8;
+    --accent:#ffd400; --ink:#000000;
+    --ok:#3ddc84; --warn:#ffab2e;
+    --r:18px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--text); }
+  body{
+    font-family:"Noto Sans Arabic","Segoe UI","Tahoma",Arial,sans-serif;
+    font-size:20px; line-height:1.65;
+    padding:0 0 150px 0;
+    -webkit-text-size-adjust:100%;
+  }
+  main{ max-width:620px; margin:0 auto; padding:14px 14px 0 14px; }
+  h1{ font-size:30px; margin:6px 0 6px 0; }
+  h2.sec{ font-size:22px; margin:22px 0 8px 0; color:var(--accent); }
+  p{ margin:8px 0; }
+  .hint{ color:var(--dim); font-size:19px; }
+  .note{ color:var(--dim); font-size:17px; }
+  .lbl{ display:block; font-size:19px; font-weight:800; color:var(--dim); margin:10px 0 6px 0; }
+
+  /* ================= الشريط العلوي ================= */
+  .topbar{
+    position:sticky; top:0; z-index:40;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 14px; background:#0a0a0a; border-bottom:3px solid var(--line);
+  }
+  .brand{ font-size:26px; font-weight:900; letter-spacing:1px; color:var(--accent); }
+  .btn-mini{
+    width:auto; min-height:70px; font-size:18px; padding:8px 16px;
+    background:var(--card2); border:3px solid var(--line); color:var(--text);
+    border-radius:14px; font-weight:800; font-family:inherit; cursor:pointer;
+  }
+
+  /* ================= الأزرار ================= */
+  button{
+    font-family:inherit; font-size:22px; font-weight:800;
+    width:100%; min-height:78px; padding:14px 18px;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    background:var(--card2); color:var(--text);
+    border:3px solid var(--line); border-radius:var(--r);
+    cursor:pointer;
+  }
+  button:active{ filter:brightness(1.25); }
+  button:focus-visible{ outline:5px solid var(--accent); outline-offset:3px; }
+  .btn-primary{ background:var(--accent); color:var(--ink); border-color:var(--accent); }
+  .btn-ok{ background:var(--ok); color:var(--ink); border-color:var(--ok); }
+  .btn-big{ min-height:104px; font-size:26px; }
+  .btn-huge{ min-height:150px; font-size:30px; border-radius:22px; }
+  .btn-mega{ min-height:230px; font-size:34px; border-radius:28px; flex-direction:column; gap:8px; }
+  .btn-mega svg{ width:58px; height:58px; }
+  .btn-mega.listening{ background:#ff5252; border-color:#ff5252; color:#fff; }
+  .row{ margin:12px 0; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+  .seg{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .seg button{ min-height:72px; font-size:19px; }
+  .seg button[aria-pressed="true"]{ background:var(--accent); color:var(--ink); border-color:var(--accent); }
+
+  /* ================= الحقول ================= */
+  textarea, input{
+    width:100%; font-family:inherit; font-size:22px; color:var(--text);
+    background:#0d0d0d; border:3px solid var(--line); border-radius:14px;
+    padding:14px; min-height:70px;
+  }
+  textarea{ min-height:190px; line-height:1.7; }
+  textarea:focus, input:focus{ outline:5px solid var(--accent); outline-offset:2px; }
+
+  /* ================= الكروت ================= */
+  .card{
+    background:var(--card); border:3px solid var(--line); border-radius:var(--r);
+    padding:14px; margin:12px 0;
+  }
+  .card.optional{ border-style:dashed; }
+  .summary{ font-size:21px; font-weight:800; }
+
+  /* كارت الجرعة */
+  .dose{ background:var(--card); border:3px solid var(--line); border-radius:var(--r); padding:12px; margin:10px 0; }
+  .dose.late{ border-color:var(--warn); }
+  .dose.taken{ border-color:var(--ok); }
+  .dose .time{ font-size:28px; font-weight:900; }
+  .dose .mname{ font-size:21px; font-weight:800; margin-top:0; }
+  .dose .mdose{ font-size:18px; color:var(--dim); }
+  .dose button{ margin-top:10px; }
+
+  .chip{ display:inline-block; padding:5px 14px; border-radius:999px; font-weight:900; font-size:17px; }
+  .chip.ok{ background:var(--ok); color:var(--ink); }
+  .chip.warn{ background:var(--warn); color:var(--ink); }
+  .chip.wait{ background:#333; color:#fff; border:2px solid var(--line); }
+
+  /* ================= التابات تحت ================= */
+  #tabs{
+    position:fixed; inset-inline:0; bottom:0; z-index:50;
+    display:grid; grid-template-columns:repeat(5,1fr); gap:5px;
+    padding:8px; background:#0a0a0a; border-top:3px solid var(--line);
+  }
+  #tabs button{
+    flex-direction:column; gap:2px; min-height:86px; font-size:13.5px; padding:6px 1px; border-radius:14px;
+  }
+  #tabs button .ic{ display:block; line-height:1; }
+  #tabs button .ic svg{ width:26px; height:26px; }
+  #tabs button[aria-current="page"]{ background:var(--accent); color:var(--ink); border-color:var(--accent); }
+
+  /* ================= شاشة الترحيب ================= */
+  .overlay{
+    position:fixed; inset:0; z-index:200; background:#000;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:18px; padding:24px; text-align:center;
+  }
+  .overlay .logo{ font-size:52px; font-weight:900; color:var(--accent); letter-spacing:2px; }
+  .overlay p{ font-size:22px; max-width:480px; }
+
+  /* ================= نافذة إضافة دوا ================= */
+  .sheet{ position:fixed; inset:0; z-index:150; background:rgba(0,0,0,.92); overflow:auto; padding:16px; }
+  .sheet .inner{ max-width:620px; margin:20px auto; background:var(--card); border:3px solid var(--line); border-radius:22px; padding:16px; }
+
+  /* ================= منبه الدوا ================= */
+  #reminder{
+    position:fixed; inset-inline:0; top:0; z-index:300;
+    background:var(--accent); color:var(--ink); padding:18px;
+    border-bottom:8px solid #000; text-align:center;
+  }
+  #reminder .big{ font-size:30px; font-weight:900; }
+  #reminder .sub{ font-size:22px; font-weight:700; margin-top:6px; }
+  #reminder button{ background:#000; color:#fff; border-color:#000; margin-top:10px; }
+  #reminder .row2 button{ font-size:20px; }
+
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- ======================= الشريط العلوي ======================= -->
+<div class="topbar">
+  <div class="brand">سمّعني</div>
+  <button id="speakScreenBtn" class="btn-mini" aria-label="اسمع وصف الشاشة الحالية">اسمع الشاشة</button>
+</div>
+
+<main>
+
+
+  <!-- ======================= 0) شاشة البداية: بالصوت الأول ======================= -->
+  <section id="screen-home" class="screen">
+    <h1>قول لي محتاج إيه</h1>
+    <p class="hint" style="font-size:22px">دوس الزرار الكبير واتكلم، وأنا هسمعك وأرد عليك بالصوت.</p>
+
+    <div class="row">
+      <button id="listenBtn" class="btn-primary btn-mega">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>
+        </svg>
+        <span id="listenLabel">دوس واتكلم</span>
+      </button>
+    </div>
+
+    <p id="homeStatus" class="summary" role="status">جاهز أسمعك.</p>
+    <p id="heardText" class="note"></p>
+
+    <h2 class="sec">أو اختار من هنا</h2>
+    <div class="row"><button data-go="meds">الدوا بتاعي</button></div>
+    <div class="row"><button data-go="read">اقرا ورقة</button></div>
+    <div class="row"><button data-go="help">مساعدة</button></div>
+
+    <p class="note">التعرف على الكلام في المتصفح محتاج إنترنت. لو مفيش نت، الزرار الكبير هيقولك كده بالصوت، والأزرار التانية شغالة عادي من غير نت.</p>
+  </section>
+
+  <!-- ======================= 1) قراءة بالصوت ======================= -->
+  <section id="screen-read" class="screen">
+    <h1>قراءة بالصوت</h1>
+    <p class="hint">الصق أو اكتب أي كلام — فاتورة، روشتة، ورقة — وأنا أقراه لك بصوت عالي.</p>
+
+    <label class="lbl" for="readText">النص اللي عايز تسمعه</label>
+    <textarea id="readText" placeholder="الصق هنا النص اللي عايز تسمعه..."></textarea>
+
+    <div class="row"><button id="playBtn" class="btn-primary btn-big">اسمع</button></div>
+    <div class="row2">
+      <button id="pauseBtn">وقف مؤقت</button>
+      <button id="repeatBtn">أعيد من الأول</button>
+    </div>
+    <div class="row"><button id="clearBtn">امسح النص</button></div>
+
+    <h2 class="sec">السرعة</h2>
+    <div class="seg" role="group" aria-label="سرعة القراءة">
+      <button data-rate="0.6" aria-pressed="false">أبطأ</button>
+      <button data-rate="0.9" aria-pressed="true">عادي</button>
+      <button data-rate="1.2" aria-pressed="false">أسرع</button>
+    </div>
+
+    <h2 class="sec">جرّب مثال جاهز</h2>
+    <div class="row2">
+      <button data-example="bill">فاتورة كهرباء</button>
+      <button data-example="prescription">روشتة</button>
+    </div>
+    <div class="row"><button data-example="paper">ورقة حكومية</button></div>
+
+    <h2 class="sec">الصوت</h2>
+    <p id="voiceStatus" class="note" role="status">بجيب الأصوات المتاحة على الجهاز...</p>
+    <button id="testVoiceBtn">جرّب الصوت</button>
+
+    <h2 class="sec">تصوير ورقة بالكاميرا (اختياري)</h2>
+    <div class="card optional">
+      <p class="note">الميزة دي زيادة، والتطبيق كله شغال من غيرها. قراءة صورة محتاجة خدمة قراءة صور (OCR) على النت، فلو مفيش نت مش هتشتغل.</p>
+      <button id="scanBtn">صوّر ورقة</button>
+      <p id="scanStatus" class="note" role="status"></p>
+    </div>
+  </section>
+
+  <!-- ======================= 2) الأدوية ======================= -->
+  <section id="screen-meds" class="screen" hidden>
+    <h1>الأدوية النهاردة</h1>
+    <p id="medsSummary" class="summary" role="status"></p>
+    <div class="row"><button id="medsSpeakBtn">اسمع الدوا بتاع النهاردة</button></div>
+    <div id="doseList"></div>
+    <div class="row"><button class="btn-primary" data-open-add>ضيف دوا جديد</button></div>
+    <div class="row"><button id="demoReminderBtn">جرّب المنبه دلوقتي</button></div>
+    <p class="note">المنبه بيرن والتطبيق مفتوح. لو قفلت الصفحة مش هيرن.</p>
+  </section>
+
+  <!-- ======================= 3) ولي الأمر ======================= -->
+  <section id="screen-guardian" class="screen" hidden>
+    <h1>ولي الأمر</h1>
+
+    <div class="card">
+      <span class="lbl">المستفيد</span>
+      <p id="beneficiaryName" style="font-size:28px; font-weight:900; margin:0;">—</p>
+      <p class="note">الشاشة دي لولي الأمر. في النسخة النهائية بتتفتح على موبايل ولي الأمر بحساب وباسورد.</p>
+    </div>
+
+    <p id="guardianSummary" class="summary" role="status"></p>
+    <div class="row"><button id="guardianSpeakBtn">اسمع التقرير</button></div>
+
+    <h2 class="sec">جرعات النهاردة</h2>
+    <div id="guardianDoseList"></div>
+
+    <h2 class="sec">تقرير آخر ٣ أيام</h2>
+    <div id="reportList"></div>
+
+    <h2 class="sec">أدوية المستفيد</h2>
+    <div id="medList"></div>
+    <div class="row"><button class="btn-primary" data-open-add>ضيف دوا للمستفيد</button></div>
+  </section>
+
+  <!-- ======================= 4) المساعدة ======================= -->
+  <section id="screen-help" class="screen" hidden>
+    <h1>المساعدة</h1>
+    <button id="talkBtn" class="btn-primary btn-huge">اتكلم سمّعني</button>
+    <p class="note">دوس على الزرار الكبير ده وأنا أشرح لك كل حاجة بالصوت.</p>
+    <div id="helpList"></div>
+    <p class="note">التطبيق مش بديل عن الدكتور. بيقرا لك اللي مكتوب، وبيفكرك بالميعاد اللي الدكتور كتبه.</p>
+  </section>
+
+</main>
+
+<!-- ======================= التابات ======================= -->
+<nav id="tabs" aria-label="شاشات التطبيق">
+  <button data-screen="home" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></span>البداية</button>
+  <button data-screen="meds"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8.4" width="19" height="7.2" rx="3.6"/><path d="M12 8.4v7.2"/></svg></span>الدوا</button>
+  <button data-screen="read"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7a3 3 0 0 1 3 3v12a3 3 0 0 0-3-3H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a3 3 0 0 1 3-3h7z"/></svg></span>اقرا</button>
+  <button data-screen="guardian"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>ولي الأمر</button>
+  <button data-screen="help"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2.9c0 1.9-2.6 2-2.6 3.9"/><circle cx="12" cy="17.4" r="0.9" fill="currentColor" stroke="none"/></svg></span>مساعدة</button>
+</nav>
+
+<!-- ======================= منبه الدوا ======================= -->
+<div id="reminder" hidden>
+  <div class="big" id="reminderTitle">وقت الدوا</div>
+  <div class="sub" id="reminderSub"></div>
+  <div class="sub" id="reminderTime" style="font-size:20px"></div>
+  <div class="row2">
+    <button id="reminderTakenBtn" class="btn-ok">خدت الدوا</button>
+    <button id="reminderSnoozeBtn">فكرني بعد ١٠ دقايق</button>
+  </div>
+  <div class="row"><button id="reminderRepeatBtn">اسمع تاني</button></div>
+</div>
+
+<!-- ======================= نافذة إضافة دوا ======================= -->
+<div id="sheet" class="sheet" hidden>
+  <div class="inner">
+    <h1 style="margin-top:0;">ضيف دوا</h1>
+    <label class="lbl" for="medName">اسم الدوا</label>
+    <input id="medName" placeholder="مثال: أملوديبين ٥ مجم" />
+
+    <label class="lbl" for="medDose">الجرعة</label>
+    <input id="medDose" placeholder="مثال: قرص واحد بعد الفطار" />
+
+    <label class="lbl" for="medTime1">الميعاد الأول</label>
+    <input id="medTime1" type="time" value="08:00" />
+
+    <label class="lbl" for="medTime2">الميعاد التاني (لو فيه)</label>
+    <input id="medTime2" type="time" value="" />
+
+    <p id="sheetError" class="note" style="color:#ff8a8a; font-weight:800;" role="alert"></p>
+
+    <div class="row"><button id="sheetSaveBtn" class="btn-primary">احفظ الدوا</button></div>
+    <div class="row"><button id="sheetCancelBtn">إلغاء</button></div>
+  </div>
+</div>
+
+<!-- ======================= شاشة الترحيب ======================= -->
+<div id="intro" class="overlay" hidden>
+  <div class="logo">سمّعني</div>
+  <p>مساعد صوتي بيسمعك، وبيقرا لك أي ورقة بصوت عالي، وبيفكرك بالدوا في ميعاده.</p>
+  <p class="note">الصوت بيبدأ بعد ما تدوس الزرار، لأن المتصفح لازم يسمع منك الأول.</p>
+  <button id="startBtn" class="btn-primary btn-huge">ابدأ</button>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================================
+   1) التخزين: كل حاجة بتتخزن في المتصفح نفسه (localStorage) — مفيش سيرفر
+   ============================================================================ */
+var STORE_KEY = "samma3ni_v1";   // اسم الخزانة اللي بنحفظ فيها
+var state = null;             // كل بيانات التطبيق في متغير واحد
+
+function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+
+// مفتاح اليوم بالشكل 2026-12-08 (بنستخدمه كمفتاح في سجل الجرعات)
+function dayKey(d){
+  d = d || new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+}
+
+// الساعة دلوقتي بالشكل 20:35
+function nowHM(){
+  var d = new Date();
+  return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+
+// بنحول 20:00 لشكل مقروء: 8:00 م
+function fmtTime(hm){
+  var p = hm.split(":");
+  var h = parseInt(p[0], 10), m = p[1];
+  var suffix = h < 12 ? "ص" : "م";
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ":" + m + " " + suffix;
+}
+
+// بنحول الوقت لكلام يتقال بالصوت: 20:00 -> "تمانية بالليل"
+var HOUR_WORDS = ["اتناشر","واحد","اتنين","تلاتة","أربعة","خمسة","ستة","سبعة","تمانية","تسعة","عشرة","حداشر","اتناشر"];
+function spokenTime(hm){
+  var p = hm.split(":");
+  var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+  var suffix = h < 12 ? "الصبح" : (h < 17 ? "بعد الضهر" : "بالليل");
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  var s = HOUR_WORDS[h12] + " " + suffix;
+  if (m > 0) s += " و" + m + " دقيقة";
+  return s;
+}
+
+// بيانات تجريبية عشان أول ما يفتح التطبيق يلاقي حاجة جاهزة للعرض
+function seedState(){
+  var now = new Date();
+  var today = dayKey(now);
+  var y1 = dayKey(new Date(now.getTime() - 86400000));
+  var y2 = dayKey(new Date(now.getTime() - 2 * 86400000));
+
+  var medicines = [
+    { id: "m1", name: "أملوديبين ٥ مجم", dose: "قرص واحد بعد الفطار", times: ["08:00", "20:00"] },
+    { id: "m2", name: "فيتامين د ٥٠٠٠٠ وحدة", dose: "كبسولة واحدة بعد الغدا", times: ["13:00"] },
+    { id: "m3", name: "حديد ٢٧ مجم", dose: "قرص قبل الفطار بنص ساعة", times: ["09:00"] }
+  ];
+
+  // كل الجرعات في اليوم مرتبة بالميعاد
+  var seedDoses = [["m1","08:00"], ["m3","09:00"], ["m2","13:00"], ["m1","20:00"]];
+  var log = {};
+
+  // النهاردة: أي جرعة عدى ميعادها بنسجلها "اتاخدت" عشان العرض يبان طبيعي
+  log[today] = {};
+  for (var i = 0; i < seedDoses.length; i++){
+    var mid = seedDoses[i][0], t = seedDoses[i][1];
+    if (t < nowHM()){
+      var h = parseInt(t.split(":")[0], 10), m = parseInt(t.split(":")[1], 10);
+      log[today][mid + "|" + t] = { taken: true, at: pad2(h) + ":" + pad2(Math.min(59, m + 5)), by: "المستفيد" };
+    }
+  }
+  // امبارح: ٣ من ٤ (واحدة اتنسيت) عشان تقرير ولي الأمر يبان فيه فرق
+  log[y1] = {};
+  for (var j = 0; j < seedDoses.length; j++){
+    var mid2 = seedDoses[j][0], t2 = seedDoses[j][1];
+    if (mid2 !== "m2") log[y1][mid2 + "|" + t2] = { taken: true, at: t2, by: "المستفيد" };
+  }
+  // قبل امبارح: ٤ من ٤
+  log[y2] = {};
+  for (var k = 0; k < seedDoses.length; k++){
+    log[y2][seedDoses[k][0] + "|" + seedDoses[k][1]] = { taken: true, at: seedDoses[k][1], by: "ولي الأمر" };
+  }
+
+  return {
+    beneficiary: "الحاجة فاطمة",
+    guardian: "محمد",
+    settings: { rate: 0.9, lastText: "" },
+    medicines: medicines,
+    log: log
+  };
+}
+
+function loadState(){
+  var raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
+  if (raw){
+    try { state = JSON.parse(raw); } catch (e) { state = null; }
+  }
+  if (!state || !state.medicines) state = seedState();
+  if (!state.settings) state.settings = { rate: 0.9, lastText: "" };
+  if (!state.log) state.log = {};
+  if (!state.log[dayKey()]) state.log[dayKey()] = {};
+  save();
+}
+
+function save(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* التخزين ممكن يكون مقفول */ }
+}
+
+/* ============================================================================
+   2) الصوت: بنستخدم صوت المتصفح نفسه (speechSynthesis) — مفيش نت ولا مكتبة
+   ============================================================================ */
+var arabicVoice = null;      // الصوت العربي لو موجود على الجهاز
+var currentUtterance = null; // بنمسك الكلام في متغير عشان كروم ميمسحهوش من الذاكرة
+
+function refreshVoices(){
+  var el = document.getElementById("voiceStatus");
+  if (!("speechSynthesis" in window)){
+    el.textContent = "المتصفح ده مش بيدعم القراءة بالصوت.";
+    return;
+  }
+  var voices = window.speechSynthesis.getVoices() || [];
+  var arabic = [];
+  for (var i = 0; i < voices.length; i++){
+    if (/^ar/i.test(voices[i].lang || "")) arabic.push(voices[i]);
+  }
+  arabicVoice = null;
+  for (var j = 0; j < arabic.length; j++){
+    if (/ar[-_]?EG/i.test(arabic[j].lang)) { arabicVoice = arabic[j]; break; }
+  }
+  if (!arabicVoice && arabic.length) arabicVoice = arabic[0];
+
+  if (arabicVoice){
+    el.textContent = "الصوت المستخدم: " + arabicVoice.name + " (" + arabicVoice.lang + ")";
+  } else {
+    el.textContent = "مفيش صوت عربي على الجهاز ده، فهقرا بصوت المتصفح الافتراضي وممكن يطلع مش واضح. لو على ويندوز: الإعدادات، الوقت واللغة، الكلام، وضيف صوت عربي.";
+  }
+}
+
+// الدالة الأساسية اللي بتنطق أي كلام
+function speak(text, options){
+  options = options || {};
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();  // بنوقف أي كلام قديم
+  var u = new SpeechSynthesisUtterance(text);
+  if (arabicVoice){ u.voice = arabicVoice; u.lang = arabicVoice.lang; }
+  else { u.lang = "ar-EG"; }
+  u.rate = state.settings.rate || 0.9;
+  u.pitch = 1;
+  u.onend = function(){ if (options.onend) options.onend(); };
+  u.onerror = function(){ if (options.onerror) options.onerror(); };
+  currentUtterance = u;
+  // بنستنى لحظة صغيرة بعد الإلغاء عشان كروم يقبل الكلام الجديد
+  setTimeout(function(){ window.speechSynthesis.speak(u); }, 90);
+}
+
+/* ============================================================================
+   3) التنقل بين الشاشات
+   ============================================================================ */
+var SCREEN_NAMES = { home: "البداية", meds: "الأدوية", read: "قراءة بالصوت", guardian: "ولي الأمر", help: "المساعدة" };
+var currentScreen = "home";
+
+function go(screen, sayIt){
+  currentScreen = screen;
+  var screens = document.querySelectorAll(".screen");
+  for (var i = 0; i < screens.length; i++){
+    screens[i].hidden = (screens[i].id !== "screen-" + screen);
+  }
+  var tabs = document.querySelectorAll("#tabs button");
+  for (var j = 0; j < tabs.length; j++){
+    if (tabs[j].getAttribute("data-screen") === screen) tabs[j].setAttribute("aria-current", "page");
+    else tabs[j].removeAttribute("aria-current");
+  }
+  try { history.replaceState(null, "", "#" + screen); } catch (e) { /* مش مشكلة لو المتصفح رفض */ }
+  window.scrollTo(0, 0);
+  if (sayIt) speak("شاشة " + SCREEN_NAMES[screen]);
+}
+
+/* ============================================================================
+   4) شاشة القراءة بالصوت
+   ============================================================================ */
+var readState = "idle"; // idle / playing / paused
+
+function setReadState(s){
+  readState = s;
+  var playBtn = document.getElementById("playBtn");
+  var pauseBtn = document.getElementById("pauseBtn");
+  if (s === "playing"){
+    playBtn.textContent = "بيقرا دلوقتي";
+    pauseBtn.textContent = "وقف مؤقت";
+  } else if (s === "paused"){
+    playBtn.textContent = "اسمع";
+    pauseBtn.textContent = "كمل القراءة";
+  } else {
+    playBtn.textContent = "اسمع";
+    pauseBtn.textContent = "وقف مؤقت";
+  }
+}
+
+function playReading(){
+  var box = document.getElementById("readText");
+  var text = box.value.trim();
+  if (!text){
+    speak("مفيش نص. اكتب أو الصق الكلام اللي عايز تسمعه الأول.");
+    return;
+  }
+  state.settings.lastText = text;
+  save();
+  setReadState("playing");
+  speak(text, {
+    onend: function(){ setReadState("idle"); },
+    onerror: function(){ setReadState("idle"); }
+  });
+}
+
+function pauseOrResume(){
+  if (!("speechSynthesis" in window)) return;
+  if (readState === "playing"){
+    window.speechSynthesis.pause();
+    setReadState("paused");
+  } else if (readState === "paused"){
+    window.speechSynthesis.resume();
+    setReadState("playing");
+  } else {
+    speak("مفيش كلام شغال دلوقتي. دوس زرار اسمع.");
+  }
+}
+
+var EXAMPLES = {
+  bill: "فاتورة كهرباء. شركة شمال الدلتا لتوزيع الكهرباء. اسم المشترك: فاطمة محمد. رقم المشترك: ١٢٣٤٥٦٧٨. قيمة الفاتورة: مية تمنين جنيه. آخر ميعاد للسداد: خمسة عشر ديسمبر. لو اتأخرت السداد هيتم إضافة غرامة تأخير.",
+  prescription: "روشتة. اسم المريض: فاطمة محمد. أملوديبين خمسة مليجرام، قرص مرة واحدة في اليوم بعد الفطار. فيتامين د، كبسولة واحدة بعد الغدا. مدة العلاج شهر. مراجعة العيادة بعد أسبوعين.",
+  paper: "ورقة من الوحدة الصحية. مطلوب منك صورة بطاقة الرقم القومي، وصورة شهادة الميلاد، وإيصال الكهرباء. الرسوم: خمسة وعشرين جنيه. المكتب: شباك رقم تلاتة، الدور الأول. مواعيد العمل من تسعة الصبح لاتنين بعد الضهر."
+};
+
+
+/* ============================================================================
+   5) الأدوية: قراءة الجرعات وحالتها
+   ============================================================================ */
+// بترجع كل جرعات النهاردة مرتبة بالميعاد
+function dosesToday(){
+  var list = [];
+  for (var i = 0; i < state.medicines.length; i++){
+    var m = state.medicines[i];
+    for (var j = 0; j < m.times.length; j++){
+      list.push({ medId: m.id, name: m.name, dose: m.dose, time: m.times[j] });
+    }
+  }
+  list.sort(function(a, b){ return a.time < b.time ? -1 : (a.time > b.time ? 1 : 0); });
+  return list;
+}
+
+// حالة الجرعة: taken / late / pending
+function doseStatus(d, day){
+  var rec = (state.log[day] || {})[d.medId + "|" + d.time];
+  if (rec && rec.taken) return "taken";
+  if (day === dayKey() && d.time < nowHM()) return "late";
+  return "pending";
+}
+
+function statusChip(st, rec){
+  if (st === "taken"){
+    var at = rec && rec.at ? " الساعة " + fmtTime(rec.at) : "";
+    return '<span class="chip ok">اتاخد' + at + "</span>";
+  }
+  if (st === "late") return '<span class="chip warn">عدى ميعاده</span>';
+  return '<span class="chip wait">لسه</span>';
+}
+
+function renderMeds(){
+  var box = document.getElementById("doseList");
+  var doses = dosesToday();
+  var day = dayKey();
+  var takenCount = 0;
+  var html = "";
+
+  for (var i = 0; i < doses.length; i++){
+    var d = doses[i];
+    var st = doseStatus(d, day);
+    var rec = (state.log[day] || {})[d.medId + "|" + d.time];
+    if (st === "taken") takenCount++;
+    html += '<div class="dose ' + st + '">';
+    html += '<div class="time">' + fmtTime(d.time) + "</div>";
+    html += '<div class="mname">' + escapeHtml(d.name) + "</div>";
+    html += '<div class="mdose">' + escapeHtml(d.dose) + "</div>";
+    html += "<div style='margin-top:8px'>" + statusChip(st, rec) + "</div>";
+    if (st !== "taken"){
+      html += '<button class="btn-ok" data-take="' + d.medId + "|" + d.time + '">خدت الدوا</button>';
+    }
+    html += "</div>";
+  }
+
+  if (!doses.length){
+    html = '<div class="card"><p>مفيش دوا متسجل. دوس «ضيف دوا جديد».</p></div>';
+  }
+  box.innerHTML = html;
+
+  var summary = document.getElementById("medsSummary");
+  if (!doses.length) summary.textContent = "مفيش دوا متسجل.";
+  else if (takenCount === doses.length) summary.textContent = "كل دوا النهاردة اتاخد (" + takenCount + " من " + doses.length + ")";
+  else summary.textContent = "اتاخد " + takenCount + " من " + doses.length + " جرعات النهاردة";
+
+  // ربط أزرار "خدت الدوا"
+  var btns = box.querySelectorAll("[data-take]");
+  for (var b = 0; b < btns.length; b++){
+    btns[b].addEventListener("click", function(){
+      var parts = this.getAttribute("data-take").split("|");
+      markTaken(parts[0], parts[1], "المستفيد");
+    });
+  }
+}
+
+// تسجيل إن الجرعة اتاخدت
+function markTaken(medId, time, by){
+  var day = dayKey();
+  if (!state.log[day]) state.log[day] = {};
+  state.log[day][medId + "|" + time] = { taken: true, at: nowHM(), by: by || "المستفيد" };
+  save();
+  renderMeds();
+  renderGuardian();
+  var name = medName(medId);
+  speak("تسلم. سجلت إن " + name + " اتاخد الساعة " + spokenTime(nowHM()) + ".");
+}
+
+function medName(id){
+  for (var i = 0; i < state.medicines.length; i++){
+    if (state.medicines[i].id === id) return state.medicines[i].name;
+  }
+  return "الدوا";
+}
+
+// كلام شاشة الأدوية بالصوت
+function speakMeds(){
+  var doses = dosesToday();
+  if (!doses.length){ speak("مفيش دوا متسجل. اضغط ضيف دوا جديد."); return; }
+  var day = dayKey();
+  var taken = 0, next = null;
+  for (var i = 0; i < doses.length; i++){
+    if (doseStatus(doses[i], day) === "taken") taken++;
+    else if (!next && doses[i].time >= nowHM()) next = doses[i];
+  }
+  var text = "النهاردة عندك " + doses.length + " جرعات. اتاخد منهم " + taken + ". ";
+  if (taken < doses.length && next){
+    text += "الجرعة الجاية الساعة " + spokenTime(next.time) + ": " + next.name + "، " + next.dose + ".";
+  } else if (taken === doses.length){
+    text += "كل جرعات النهاردة اتاخدت. برافو عليك.";
+  } else {
+    text += "فيه جرعات عدى ميعادها ولسه متسجلتش.";
+  }
+  speak(text);
+}
+
+/* ============================================================================
+   6) شاشة ولي الأمر
+   ============================================================================ */
+function renderGuardian(){
+  document.getElementById("beneficiaryName").textContent = state.beneficiary;
+
+  var day = dayKey();
+  var doses = dosesToday();
+  var taken = 0;
+  var html = "";
+  for (var i = 0; i < doses.length; i++){
+    var d = doses[i];
+    var st = doseStatus(d, day);
+    var rec = (state.log[day] || {})[d.medId + "|" + d.time];
+    if (st === "taken") taken++;
+    html += '<div class="dose ' + st + '">';
+    html += '<div class="time">' + fmtTime(d.time) + "</div>";
+    html += '<div class="mname">' + escapeHtml(d.name) + "</div>";
+    html += '<div class="mdose">' + escapeHtml(d.dose) + "</div>";
+    html += "<div style='margin-top:8px'>" + statusChip(st, rec) + "</div>";
+    if (st !== "taken"){
+      html += '<button data-gtake="' + d.medId + "|" + d.time + '">سجل إنه خد الدوا</button>';
+    }
+    html += "</div>";
+  }
+  var gbox = document.getElementById("guardianDoseList");
+  gbox.innerHTML = html || '<div class="card"><p>مفيش جرعات.</p></div>';
+
+  var gbtns = gbox.querySelectorAll("[data-gtake]");
+  for (var b = 0; b < gbtns.length; b++){
+    gbtns[b].addEventListener("click", function(){
+      var parts = this.getAttribute("data-gtake").split("|");
+      markTaken(parts[0], parts[1], "ولي الأمر");
+    });
+  }
+
+  document.getElementById("guardianSummary").textContent =
+    "النهاردة: اتاخد " + taken + " من " + doses.length + " جرعات";
+
+  // تقرير آخر ٣ أيام
+  var rep = "";
+  for (var k = 0; k < 3; k++){
+    var dd = new Date(Date.now() - k * 86400000);
+    var dk = dayKey(dd);
+    var rec2 = state.log[dk] || {};
+    var t2 = 0;
+    for (var z = 0; z < doses.length; z++){
+      var r = rec2[doses[z].medId + "|" + doses[z].time];
+      if (r && r.taken) t2++;
+    }
+    var label = k === 0 ? "النهاردة" : (k === 1 ? "امبارح" : "قبل امبارح");
+    var color = t2 === doses.length ? "var(--ok)" : "var(--warn)";
+    rep += '<div class="card" style="margin:8px 0"><div style="display:flex; justify-content:space-between; align-items:center">';
+    rep += "<strong style='font-size:20px'>" + label + "</strong>";
+    rep += '<span style="font-weight:900; color:' + color + '">' + t2 + " من " + doses.length + "</span>";
+    rep += "</div></div>";
+  }
+  document.getElementById("reportList").innerHTML = rep;
+
+  // قائمة الأدوية نفسها (مع المسح)
+  var ml = "";
+  for (var q = 0; q < state.medicines.length; q++){
+    var m = state.medicines[q];
+    ml += '<div class="card"><div class="mname" style="font-size:21px; font-weight:800">' + escapeHtml(m.name) + "</div>";
+    ml += '<div class="mdose" style="font-size:17px; color:var(--dim)">' + escapeHtml(m.dose) + "</div>";
+    var times = [];
+    for (var w = 0; w < m.times.length; w++) times.push(fmtTime(m.times[w]));
+    ml += '<div style="margin-top:6px; font-size:18px">المواعيد: ' + times.join(" و ") + "</div>";
+    ml += '<button style="margin-top:10px; min-height:64px; font-size:19px" data-del="' + m.id + '">امسح الدوا</button>';
+    ml += "</div>";
+  }
+  var mbox = document.getElementById("medList");
+  mbox.innerHTML = ml || '<div class="card"><p>مفيش أدوية.</p></div>';
+  var dbtns = mbox.querySelectorAll("[data-del]");
+  for (var e = 0; e < dbtns.length; e++){
+    dbtns[e].addEventListener("click", function(){
+      var id = this.getAttribute("data-del");
+      if (confirm("تمسح " + medName(id) + " من القايمة؟")) deleteMedicine(id);
+    });
+  }
+}
+
+function deleteMedicine(id){
+  var name = medName(id);
+  var left = [];
+  for (var i = 0; i < state.medicines.length; i++){
+    if (state.medicines[i].id !== id) left.push(state.medicines[i]);
+  }
+  state.medicines = left;
+  save();
+  renderMeds();
+  renderGuardian();
+  speak("مسحت " + name + " من القايمة.");
+}
+
+function speakGuardian(){
+  var day = dayKey();
+  var doses = dosesToday();
+  var taken = 0, missed = [];
+  for (var i = 0; i < doses.length; i++){
+    var st = doseStatus(doses[i], day);
+    if (st === "taken") taken++;
+    else if (st === "late") missed.push(doses[i]);
+  }
+  var text = "تقرير " + state.beneficiary + " النهاردة. ";
+  text += "اتاخد " + taken + " من " + doses.length + " جرعات. ";
+  if (missed.length){
+    text += "فيه " + missed.length + " جرعة عدى ميعادها: ";
+    for (var j = 0; j < missed.length; j++) text += missed[j].name + " الساعة " + spokenTime(missed[j].time) + ". ";
+  } else if (taken === doses.length){
+    text += "ومفيش أي جرعة ناقصة.";
+  }
+  speak(text);
+}
+
+/* ============================================================================
+   7) منبه الدوا: بيشيك كل ١٥ ثانية على الساعة
+   ============================================================================ */
+var snoozeUntil = 0;        // لو دوس "فكرني بعد ١٠ دقايق"
+var reminderDose = null;    // الجرعة اللي المنبه شغال عليها
+
+function showReminder(d){
+  reminderDose = d;
+  document.getElementById("reminderTitle").textContent = "وقت دوا: " + d.name;
+  document.getElementById("reminderSub").textContent = d.dose;
+  document.getElementById("reminderTime").textContent = "الميعاد: " + fmtTime(d.time);
+  document.getElementById("reminder").hidden = false;
+  speak("وقت الدوا. " + d.name + ". " + d.dose + ". لما تاخده دوس الزرار الكبير: خدت الدوا.");
+}
+
+function checkReminders(){
+  if (Date.now() < snoozeUntil) return;
+  var now = nowHM();
+  var day = dayKey();
+  var doses = dosesToday();
+  for (var i = 0; i < doses.length; i++){
+    var d = doses[i];
+    var rec = (state.log[day] || {})[d.medId + "|" + d.time];
+    if (rec && rec.taken) continue;
+    if (d.time === now){ showReminder(d); return; }
+  }
+}
+
+/* ============================================================================
+   8) شاشة المساعدة
+   ============================================================================ */
+var HELP_ITEMS = [
+  { q: "إزاي أسمع ورقة؟", a: "روح لشاشة اقرا من التاب اللي تحت. الصق الكلام في الخانة الكبيرة، أو اكتبه. بعد كده دوس زرار اسمع الكبير، وهقراه لك بصوت عالي. لو عايز أبطأ دوس أبطأ، ولو عايز أعيد دوس أعيد من الأول." },
+  { q: "إزاي أضيف دوا؟", a: "روح لشاشة الدوا، ودوس ضيف دوا جديد. اكتب اسم الدوا، والجرعة، والميعاد. ولو ليه ميعاد تاني اكتبه. بعد كده احفظ. وأنا هفكرك في الميعاد بالصوت." },
+  { q: "مين ولي الأمر؟", a: "ولي الأمر هو اللي بيتابع الدوا. في شاشة ولي الأمر بيشوف كل جرعة اتاخدت ولا لسه، ويقدر يسجل جرعة، ويضيف دوا جديد. في النسخة النهائية الشاشة دي بتتفتح على موبايل ولي الأمر بحساب وباسورد." },
+  { q: "إيه اللي محتاج إنترنت؟", a: "مفيش حاجة أساسية محتاجة إنترنت. التطبيق كله شغال من غير نت، والصوت طالع من الجهاز نفسه. الحاجة الوحيدة اللي محتاجة نت هي تصوير الورق بالكاميرا، وهي زيادة اختيارية." },
+  { q: "إيه اللي التطبيق مش بيعمله؟", a: "التطبيق مش بيدي رأي طبي، ومش بيغير دوا من نفسه. هو بيقرا اللي مكتوب، وبيفكرك بالميعاد اللي الدكتور كتبه بس. والمنبه بيرن والتطبيق مفتوح." }
+];
+
+function renderHelp(){
+  var html = "";
+  for (var i = 0; i < HELP_ITEMS.length; i++){
+    html += '<div class="card"><div style="font-size:21px; font-weight:800">' + HELP_ITEMS[i].q + "</div>";
+    html += '<p class="note">' + HELP_ITEMS[i].a + "</p>";
+    html += '<button data-help="' + i + '">اسمع الإجابة</button></div>';
+  }
+  var box = document.getElementById("helpList");
+  box.innerHTML = html;
+  var btns = box.querySelectorAll("[data-help]");
+  for (var b = 0; b < btns.length; b++){
+    btns[b].addEventListener("click", function(){
+      var it = HELP_ITEMS[parseInt(this.getAttribute("data-help"), 10)];
+      speak(it.q + ". " + it.a);
+    });
+  }
+}
+
+var TALK_TEXT = "أنا سمّعني، مساعدك الصوتي. تحت في آخر الشاشة فيه أربع تابات كبيرة: اقرا، الدوا، ولي الأمر، ومساعدة. في شاشة اقرا: الصق أي ورقة وأنا أقراها لك. في شاشة الدوا: هتلاقي أدويتك بمواعيدها، وأنا هفكرك بالصوت. لو محتاج أي حاجة دوس عليّ تاني.";
+
+/* ============================================================================
+   9) نافذة إضافة دوا
+   ============================================================================ */
+function openSheet(){
+  document.getElementById("medName").value = "";
+  document.getElementById("medDose").value = "";
+  document.getElementById("medTime1").value = "08:00";
+  document.getElementById("medTime2").value = "";
+  document.getElementById("sheetError").textContent = "";
+  document.getElementById("sheet").hidden = false;
+  document.getElementById("medName").focus();
+  speak("اكتب اسم الدوا، والجرعة، والميعاد. وبعد كده احفظ.");
+}
+
+function closeSheet(){
+  document.getElementById("sheet").hidden = true;
+}
+
+function saveSheet(){
+  var name = document.getElementById("medName").value.trim();
+  var dose = document.getElementById("medDose").value.trim();
+  var t1 = document.getElementById("medTime1").value;
+  var t2 = document.getElementById("medTime2").value;
+  var err = document.getElementById("sheetError");
+
+  if (!name){ err.textContent = "اكتب اسم الدوا الأول."; speak("اكتب اسم الدوا الأول."); return; }
+  if (!t1){ err.textContent = "اختار ميعاد للدوا."; speak("اختار ميعاد للدوا."); return; }
+  if (!dose) dose = "الجرعة زي ما الدكتور كتبها";
+
+  var times = [t1];
+  if (t2 && t2 !== t1) times.push(t2);
+
+  state.medicines.push({ id: "m" + Date.now(), name: name, dose: dose, times: times });
+  save();
+  closeSheet();
+  renderMeds();
+  renderGuardian();
+
+  var said = "ضفت " + name + " الساعة " + spokenTime(t1);
+  if (times.length > 1) said += "، والساعة " + spokenTime(times[1]);
+  speak(said + ".");
+}
+
+/* ============================================================================
+   10) وصف الشاشة بالصوت (زرار اسمع الشاشة اللي فوق)
+   ============================================================================ */
+function speakCurrentScreen(){
+  if (currentScreen === "home"){
+    speak("دي شاشة البداية. دوس الزرار الكبير اللي في النص واتكلم. وتحته تلات أزرار: الدوا بتاعي، اقرا ورقة، ومساعدة.");
+  } else if (currentScreen === "read"){
+    speak("شاشة قراءة بالصوت. فيه خانة كبيرة تكتب أو تلصق فيها النص، وتحتها زرار اسمع الكبير. وفيه زرار وقف مؤقت، وزرار أعيد من الأول، وزرارات السرعة.");
+  } else if (currentScreen === "meds"){
+    speakMeds();
+  } else if (currentScreen === "guardian"){
+    speakGuardian();
+  } else {
+    speak(TALK_TEXT);
+  }
+}
+
+/* ============================================================================
+   10-ب) شاشة البداية: بنسمع المستخدم وبنرد عليه بالصوت
+   ============================================================================ */
+var recognition = null;
+var listening = false;
+
+function recognitionSupported(){
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+
+// صوت "بيب" صغير قبل ما نسمع، عشان المستخدم يعرف إن المايك فتح
+function beep(){
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    var ctx = new AC();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.frequency.value = 880;
+    gain.gain.value = 0.07;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.12);
+  } catch (e) { /* لو الصوت مش مسموح، مش مشكلة */ }
+}
+
+function setHomeStatus(msg){ document.getElementById("homeStatus").textContent = msg; }
+function setListenLabel(msg){
+  document.getElementById("listenLabel").textContent = msg;
+  var b = document.getElementById("listenBtn");
+  if (msg === "دوس واتكلم") b.classList.remove("listening");
+  else b.classList.add("listening");
+}
+
+// بنفهم الطلب من الكلام وننفذه
+function handleVoiceCommand(said){
+  var t = String(said || "").trim();
+  if (!t){
+    speak("مسمعتش حاجة. دوس الزرار الكبير تاني واتكلم.");
+    return;
+  }
+  // أدوية
+  if (/دوا|دواء|أدوية|ادوية|علاج|جرعة|جرعات|منبه/.test(t)){
+    go("meds", false);
+    speakMeds();
+    return;
+  }
+  // قراءة ورقة
+  if (/اقرا|قراية|قراءة|ورقة|ورق|فاتورة|روشتة|مكتوب/.test(t)){
+    go("read", false);
+    speak("دي شاشة القراءة. خلي حد يشوف الشاشة يلصق النص في الخانة، وبعد كده دوس اسمع، وأنا هقراه لك بصوت عالي.");
+    return;
+  }
+  // ولي الأمر
+  if (/ولي الأمر|ولي الامر|تقرير|متابعة/.test(t)){
+    go("guardian", false);
+    speakGuardian();
+    return;
+  }
+  // مساعدة
+  if (/مساعدة|مساعده|ساعدني|شرح|إزاي|ازاي/.test(t)){
+    go("help", false);
+    speak(TALK_TEXT);
+    return;
+  }
+  speak("مش فاهم قصدك. ممكن تقول: الدوا، أو اقرا ورقة، أو مساعدة.");
+}
+
+function startListening(){
+  if (listening){
+    try { recognition.stop(); } catch (e) {}
+    return;
+  }
+  if (!recognitionSupported()){
+    setHomeStatus("المتصفح ده مش بيدعم التعرف على الكلام.");
+    speak("المتصفح اللي بنستخدمه مش بيعرف يسمع الكلام. بس أنا لسه هتكلم معاك. دوس على الدوا بتاعي، أو اقرا ورقة، أو مساعدة، وهقولك كل حاجة بالصوت.");
+    return;
+  }
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = "ar-EG";
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = function(){
+    listening = true;
+    setListenLabel("بسمعك... اتكلم");
+    setHomeStatus("بسمعك دلوقتي. اتكلم عادي.");
+    document.getElementById("heardText").textContent = "";
+  };
+
+  recognition.onresult = function(event){
+    var said = (event.results && event.results[0] && event.results[0][0].transcript) || "";
+    document.getElementById("heardText").textContent = "سمعتك بتقول: " + said;
+    setHomeStatus("خلاص سمعتك.");
+    handleVoiceCommand(said);
+  };
+
+  recognition.onerror = function(event){
+    listening = false;
+    setListenLabel("دوس واتكلم");
+    var code = (event && event.error) || "";
+    if (code === "network" || code === "service-not-allowed"){
+      setHomeStatus("التعرف على الكلام محتاج إنترنت، والنت مش متاح.");
+      speak("التعرف على الكلام محتاج إنترنت. لو مفيش نت، استخدم الأزرار اللي تحت: الدوا بتاعي، أو اقرا ورقة، أو مساعدة.");
+    } else if (code === "not-allowed" || code === "audio-capture"){
+      setHomeStatus("المتصفح مش مسموح له يستخدم المايك.");
+      speak("المتصفح مش مسموح له يستخدم المايك. اسمح له من إعدادات المتصفح، أو استخدم الأزرار اللي تحت.");
+    } else if (code === "no-speech"){
+      setHomeStatus("مسمعتش كلام.");
+      speak("مسمعتش كلام. دوس الزرار الكبير تاني واتكلم.");
+    } else {
+      setHomeStatus("حصلت مشكلة في السماع.");
+      speak("حصلت مشكلة وأنا بسمعك. جرب تاني، أو استخدم الأزرار اللي تحت.");
+    }
+  };
+
+  recognition.onend = function(){
+    listening = false;
+    setListenLabel("دوس واتكلم");
+  };
+
+  try {
+    beep();
+    recognition.start();
+  } catch (e) {
+    listening = false;
+    setListenLabel("دوس واتكلم");
+    setHomeStatus("مقدرتش أفتح المايك.");
+    speak("مقدرتش أفتح المايك. استخدم الأزرار اللي تحت.");
+  }
+}
+
+/* ============================================================================
+   11) البداية: بنوصل الأزرار بالدوال ونحمّل البيانات
+   ============================================================================ */
+function escapeHtml(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function start(){
+  loadState();
+
+  // التابات
+  var tabs = document.querySelectorAll("#tabs button");
+  for (var i = 0; i < tabs.length; i++){
+    tabs[i].addEventListener("click", function(){
+      go(this.getAttribute("data-screen"), true);
+    });
+  }
+
+  // شاشة البداية: الزرار الكبير وأزرار الاختيار
+  document.getElementById("listenBtn").addEventListener("click", startListening);
+  var goBtns = document.querySelectorAll("[data-go]");
+  for (var g = 0; g < goBtns.length; g++){
+    goBtns[g].addEventListener("click", function(){
+      var target = this.getAttribute("data-go");
+      go(target, false);
+      if (target === "meds") speakMeds();
+      else if (target === "read") speak("دي شاشة القراءة. خلي حد يشوف الشاشة يلصق النص في الخانة، وبعد كده دوس اسمع.");
+      else speak(TALK_TEXT);
+    });
+  }
+
+  // شاشة القراءة
+  document.getElementById("readText").value = state.settings.lastText || "";
+  document.getElementById("playBtn").addEventListener("click", playReading);
+  document.getElementById("pauseBtn").addEventListener("click", pauseOrResume);
+  document.getElementById("repeatBtn").addEventListener("click", function(){
+    window.speechSynthesis.cancel();
+    playReading();
+  });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    window.speechSynthesis.cancel();
+    document.getElementById("readText").value = "";
+    state.settings.lastText = "";
+    save();
+    setReadState("idle");
+    speak("مسحت النص.");
+  });
+  document.getElementById("testVoiceBtn").addEventListener("click", function(){
+    speak("أهلاً بيك. ده اختبار للصوت. لو سمعتني بوضوح يبقى كله تمام.");
+  });
+
+  // السرعة
+  var rateBtns = document.querySelectorAll("[data-rate]");
+  for (var r = 0; r < rateBtns.length; r++){
+    rateBtns[r].addEventListener("click", function(){
+      var rate = parseFloat(this.getAttribute("data-rate"));
+      state.settings.rate = rate;
+      save();
+      for (var k = 0; k < rateBtns.length; k++){
+        rateBtns[k].setAttribute("aria-pressed", rateBtns[k] === this ? "true" : "false");
+      }
+      if (readState === "playing") playReading();
+      else speak("تمام، السرعة اتغيرت.");
+    });
+  }
+
+  // الأمثلة
+  var exBtns = document.querySelectorAll("[data-example]");
+  for (var x = 0; x < exBtns.length; x++){
+    exBtns[x].addEventListener("click", function(){
+      var key = this.getAttribute("data-example");
+      document.getElementById("readText").value = EXAMPLES[key];
+      speak("حطيت مثال " + this.textContent + ". دوس اسمع.");
+    });
+  }
+
+  // تصوير الورقة (اختياري)
+  document.getElementById("scanBtn").addEventListener("click", function(){
+    var out = document.getElementById("scanStatus");
+    if (!navigator.onLine){
+      out.textContent = "مش متاح من غير إنترنت. الميزة دي محتاجة نت، وباقي التطبيق شغال عادي.";
+      speak("تصوير الورق مش متاح من غير إنترنت. باقي التطبيق شغال عادي.");
+      return;
+    }
+    out.textContent = "فيه نت، بس خدمة قراءة الصور لسه مش متوصلة في النسخة دي. النسخة دي بتقرا النص المكتوب أو الملصوق بس.";
+    speak("فيه إنترنت، بس خدمة قراءة الصور لسه مش متوصلة في النسخة دي.");
+  });
+
+  // شاشة الأدوية
+  document.getElementById("medsSpeakBtn").addEventListener("click", speakMeds);
+  document.getElementById("demoReminderBtn").addEventListener("click", function(){
+    var doses = dosesToday();
+    var pick = null;
+    for (var i = 0; i < doses.length; i++){
+      if (doseStatus(doses[i], dayKey()) !== "taken"){ pick = doses[i]; break; }
+    }
+    if (!pick) pick = doses[0];
+    if (pick) showReminder(pick);
+    else speak("مفيش دوا متسجل.");
+  });
+
+  // شاشة ولي الأمر
+  document.getElementById("guardianSpeakBtn").addEventListener("click", speakGuardian);
+
+  // المساعدة
+  document.getElementById("talkBtn").addEventListener("click", function(){ speak(TALK_TEXT); });
+
+  // زرار اسمع الشاشة
+  document.getElementById("speakScreenBtn").addEventListener("click", speakCurrentScreen);
+
+  // نافذة إضافة الدوا
+  var openers = document.querySelectorAll("[data-open-add]");
+  for (var o = 0; o < openers.length; o++) openers[o].addEventListener("click", openSheet);
+  document.getElementById("sheetSaveBtn").addEventListener("click", saveSheet);
+  document.getElementById("sheetCancelBtn").addEventListener("click", closeSheet);
+
+  // المنبه
+  document.getElementById("reminderTakenBtn").addEventListener("click", function(){
+    if (reminderDose) markTaken(reminderDose.medId, reminderDose.time, "المستفيد");
+    document.getElementById("reminder").hidden = true;
+    reminderDose = null;
+  });
+  document.getElementById("reminderSnoozeBtn").addEventListener("click", function(){
+    snoozeUntil = Date.now() + 10 * 60 * 1000;
+    document.getElementById("reminder").hidden = true;
+    speak("تمام، هفكرك تاني بعد عشر دقايق.");
+  });
+  document.getElementById("reminderRepeatBtn").addEventListener("click", function(){
+    if (reminderDose) speak(reminderDose.name + ". " + reminderDose.dose + ". لما تاخده دوس خدت الدوا.");
+  });
+
+  // الأصوات: كروم بيجيبهم بعد شوية، فبنسمع على الحدث
+  refreshVoices();
+  if ("speechSynthesis" in window){
+    window.speechSynthesis.onvoiceschanged = refreshVoices;
+  }
+
+  renderMeds();
+  renderGuardian();
+  renderHelp();
+
+  // الشاشة اللي في اللينك (#meds مثلاً) أو شاشة القراءة
+  var startScreen = (location.hash || "").replace("#", "");
+  if (!SCREEN_NAMES[startScreen]) startScreen = "home";
+  go(startScreen, false);
+
+  // شاشة الترحيب أول مرة بس
+  var seen = null;
+  try { seen = localStorage.getItem("samma3ni_seen"); } catch (e) { seen = null; }
+  if (!seen){
+    document.getElementById("intro").hidden = false;
+  }
+  document.getElementById("startBtn").addEventListener("click", function(){
+    try { localStorage.setItem("samma3ni_seen", "1"); } catch (e) {}
+    document.getElementById("intro").hidden = true;
+    speak("أهلاً بيك في سمّعني. أنا هسمعك لما تتكلم، وهقرا لك أي ورقة بصوت عالي، وهفكرك بالدوا في ميعاده. دوس على الزرار الكبير واتكلم، أو دوس على تاب المساعدة اللي تحت وهقولك كل حاجة بالصوت.");
+  });
+
+  // نشيك على المنبه أول ما نفتح، وبعد كده كل ١٥ ثانية
+  checkReminders();
+  setInterval(checkReminders, 15000);
+}
+
+document.addEventListener("DOMContentLoaded", start);
+</script>
+</body>
+</html>
